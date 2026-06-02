@@ -1,0 +1,39 @@
+{
+  "outputDir": "output/codex-images",
+  "rule": "每个 Codex 会话一个批次，最多 3 张，做完就停。不要一次要 10 张。",
+  "batches": [
+    {
+      "id": "STYLES01",
+      "status": "next",
+      "files": [
+        "cocktail-style-01-white-bg.webp",
+        "cocktail-style-02-grey-bg.webp",
+        "cocktail-style-03-black-bg.webp"
+      ],
+      "brief": "docs/templates/BATCH-EXAMPLE.md"
+    },
+    {
+      "id": "STYLES02",
+      "status": "pending",
+      "files": [
+        "cocktail-style-04-bar-scene.webp",
+        "cocktail-style-05-macro-foam.webp",
+        "cocktail-style-06-top-down.webp"
+      ]
+    },
+    {
+      "id": "STYLES03",
+      "status": "pending",
+      "files": [
+        "cocktail-style-07-moody-dark.webp",
+        "cocktail-style-08-high-key.webp",
+        "cocktail-style-09-rim-light.webp"
+      ]
+    },
+    {
+      "id": "STYLES04",
+      "status": "pending",
+      "files": ["cocktail-style-10-editorial.webp"]
+    }
+  ]
+}

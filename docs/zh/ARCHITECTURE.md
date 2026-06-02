@@ -1,49 +1,64 @@
-# 架构说明
+# 架构说明（中文）
 
-## 问题
+## 问题从哪来
 
-OpenAI Codex 在**大批量、长上下文**任务（例如一次生成 80+ 张图）时容易：
+Codex 很适合多步编码和出图，但在 **一个对话里要太多张图** 时容易崩：
 
-- 上下文窗口撑满后 **compact 失败**
-- GUI 线程假死、无新产出
-- Agent 误读整份 COORDINATION，越跑越卡
+| 现象 | 常见原因 |
+|------|----------|
+| 界面一直「正在思考」 | 在等 image API、compact 失败、或流已断 |
+| 5 分钟以上没有新文件 | `codex exec` 或 GUI 线程已僵死 |
+| 文件名乱起 | Agent 自创 `sku-xxx-01` 而非你清单里的名字 |
+| 上下文接近上限报错 | 远程 compact 超时（[issue #14860](https://github.com/openai/codex/issues/14860)） |
 
-## 解法：经纪人模式（Broker Mode）
+**典型案例：** 一次要 10 张鸡尾酒风格图，出到第 4 张后卡住 —— 不是电脑坏了，是 **会话任务过大**。
 
-```
-┌─────────────┐     PNG      ┌──────────────┐    webp/avif   ┌────────────┐
-│ Codex       │ ──────────► │ codex-broker │ ─────────────► │ outputDir  │
-│ (只出图)    │  ~/.codex/  │  15s 扫描    │   按 manifest  │            │
-└─────────────┘             └──────────────┘                └────────────┘
-       ▲
-       │ codex exec 微批次 prompt (≤3 张)
-┌──────────────┐
-│ codex-keeper │  5min 无 PNG / CPU 假死 → 杀进程 + 冷却重启
-└──────────────┘
-```
+## 设计：经纪人模式（Broker Mode）
 
-### 角色分工
+**原则：** Codex = **PNG 打印机**；命名、转格式、队列、重启 = **确定性脚本**。
 
-| 组件 | 职责 |
+### 数据流
+
+1. 人或用 CI 维护 `manifest.json`：批次 ID、**精确**输出文件名、顺序。
+2. **Keeper** 取下一批 pending（≤ `batchSize`），用 `broker.config.json` 拼 **短** prompt，后台 `codex exec`。
+3. Codex 把 PNG 写到 `codexGeneratedDir`（默认 `~/.codex/generated_images`）。
+4. **Broker** 每 15 秒扫描，按 hash 去重，`sharp` 转 WebP 写入 `outputDir`，更新 `broker-state.json`。
+5. **Health** 检查 broker/keeper 进程；若旧版 `codex-supervisor` 被误启动则杀掉。
+
+### Keeper 如何判断「卡死」
+
+| 信号 | 动作 |
 |------|------|
-| **manifest.json** | 队列真相源：批次 ID、精确文件名、顺序 |
-| **broker** | 捡 PNG、sharp 转 webp、写入 outputDir、记日志 |
-| **keeper** | 派单 `codex exec`、检测 stall、保证**单会话** |
-| **health-monitor** | broker/keeper 存活、清理旧 supervisor 进程 |
+| 没有 `codex exec` 在跑 | 冷却后派新一批 |
+| 运行超过 `stallMinutes` 且 launch 后无新 PNG | `pkill` → 冷却 → 新 exec |
+| CPU 长期 &lt; 0.5% 且超过 `cpuDeadSeconds` | 同上（超高推理模型出图前会长时间空闲） |
 
-### 微批次纪律
+生产环境曾出现 **22 个** 残留 `codex exec`，因此默认冷却 **15 秒** 且同时只保留单会话派单。
 
-- 每批默认 **3 张**（`batchSize`）
-- 单会话最多 **6 张**（manifest `rule` 文案约束）
-- Codex **禁止**自己命名、转格式、写协调板
+### 状态文件
 
-## 与官方能力的关系
+| 文件 | 作用 |
+|------|------|
+| `reports/broker-state.json` | 已处理 PNG hash、已交付文件、keeper 启动时间 |
+| `reports/broker-mode.lock` | 标记经纪人模式；旧脚本应退出 |
+| `reports/broker-log.jsonl` | 只追加审计日志 |
 
-本 kit **不替代** OpenAI 的 context compact，而是通过**任务拆分**避免触发 compact。配合：
+### v1.0 刻意不做的
 
-- 卡住时 **New thread**（见 `RECOVER.md`）
-- `~/.codex/config.toml` 可调 `stream_idle_timeout_ms`（社区 workaround）
+- 不替代 OpenAI 官方 compact
+- 批次失败 N 次后自动跳过（计划中）
+- Codex 错名 → 正名的 alias 表（计划中）
+- 自动写「发给 Codex 的下一条」给人复制（见 RECOVER 模板）
 
 ## 生产验证
 
-源自 PawTrail 独立站 83 张视觉流水线（2026-05），broker + keeper 跑通全队列。
+PawTrail 独立站：**83 张 WebP**，18 SKU × 4 视角 + 场景图，2026-05。Broker + keeper 跑完全队列，Owner **零** 手工协调。
+
+## 和官方能力的关系
+
+| 官方能力 | 本 kit |
+|----------|--------|
+| Context compact | 用微批次 **规避**，不修补 |
+| `codex exec` 非交互 | Keeper **自动**调用 |
+| Codex App Automations | 面向定时任务；不负责 PNG→清单文件名流水线 |
+| Goal Mode | 偏目标跟踪；不负责捡图交付 |

@@ -1,5 +1,4 @@
 {
-  "$schema": "./broker.config.schema.json",
   "projectName": "my-project",
   "projectRoot": ".",
   "manifestPath": "manifest.json",
