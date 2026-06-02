@@ -1,0 +1,36 @@
+{
+  "$schema": "./broker.config.schema.json",
+  "projectName": "my-project",
+  "projectRoot": ".",
+  "manifestPath": "manifest.json",
+  "outputDir": "output/codex-images",
+  "reportsDir": "reports",
+  "coordinationPath": null,
+  "logDir": "reports/codex-logs",
+  "codexGeneratedDir": "~/.codex/generated_images",
+  "codexBin": "/Applications/Codex.app/Contents/Resources/codex",
+  "codexWorkDir": ".",
+  "codexSandbox": "danger-full-access",
+  "batchSize": 3,
+  "brokerIntervalMs": 15000,
+  "keeperIntervalMs": 20000,
+  "stallMinutes": 5,
+  "cpuDeadSeconds": 180,
+  "cooldownSeconds": 15,
+  "webpQuality": 85,
+  "imageResize": { "width": 2400, "height": 1600 },
+  "progressReportEvery": 5,
+  "progressReportPath": null,
+  "healthCheckUrl": null,
+  "healthIntervalMs": 120000,
+  "prompt": {
+    "title": "Visual production · PNG only · broker delivers",
+    "discipline": "Do not scan the repo. Do not read files. Do not write to outputDir. Only call GPT-image.",
+    "visualRules": [
+      "Warm natural light · editorial style · no text · no watermark",
+      "2400×1600 · 3:2 · premium DTC quality",
+      "Negative space ≥40% · shallow depth of field"
+    ],
+    "referenceHint": "Match tone of your reference hero image if present in outputDir"
+  }
+}

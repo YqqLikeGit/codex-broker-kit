@@ -1,0 +1,19 @@
+{
+  "name": "codex-broker-kit",
+  "version": "1.0.0",
+  "description": "Broker + Keeper orchestration for OpenAI Codex bulk image generation — micro-batches, stall recovery, PNG harvest",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "bash bin/start-stack.sh",
+    "stop": "bash bin/stop-stack.sh",
+    "recover": "node scripts/codex-recover-now.mjs",
+    "init": "node scripts/init-project.mjs",
+    "status": "node scripts/status.mjs"
+  },
+  "keywords": ["codex", "openai", "agent", "orchestration", "image-generation"],
+  "license": "MIT",
+  "dependencies": {
+    "sharp": "^0.33.5"
+  }
+}

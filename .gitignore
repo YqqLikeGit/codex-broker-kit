@@ -1,0 +1,11 @@
+node_modules/
+reports/
+output/
+broker.config.json
+manifest.json
+*.log
+*.pid
+.DS_Store
+broker-mode.lock
+codex-exec.lock
+broker-state.json

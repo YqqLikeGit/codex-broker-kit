@@ -1,0 +1,30 @@
+{
+  "outputDir": "output/codex-images",
+  "rule": "ONE batch per Codex session. Max 6 files per batch. Then stop.",
+  "done": {
+    "hero": []
+  },
+  "batches": [
+    {
+      "id": "DEMO01",
+      "status": "next",
+      "files": [
+        "scene-hero-a.webp",
+        "scene-hero-b.webp",
+        "scene-hero-c.webp"
+      ],
+      "brief": "docs/templates/BATCH-EXAMPLE.md"
+    },
+    {
+      "id": "DEMO02",
+      "status": "pending",
+      "slug": "product-alpha",
+      "files": [
+        "sku-product-alpha-front.webp",
+        "sku-product-alpha-detail.webp",
+        "sku-product-alpha-lifestyle.webp"
+      ],
+      "brief": "docs/templates/BATCH-EXAMPLE.md"
+    }
+  ]
+}
